@@ -1,8 +1,11 @@
 ﻿import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../state/finance_controller.dart';
 
 class AddEntrySheet extends StatefulWidget {
-  const AddEntrySheet({super.key});
+  final FinanceController controller;
+
+  const AddEntrySheet({super.key, required this.controller});
 
   @override
   State<AddEntrySheet> createState() => _AddEntrySheetState();
@@ -10,8 +13,8 @@ class AddEntrySheet extends StatefulWidget {
 
 class _AddEntrySheetState extends State<AddEntrySheet> {
   String _entryType = 'Expense';
-  final TextEditingController _amountController = TextEditingController(text: '340');
-  final TextEditingController _noteController = TextEditingController(text: 'Zomato lunch');
+  final TextEditingController _amountController = TextEditingController(text: '');
+  final TextEditingController _noteController = TextEditingController(text: '');
   String _selectedCategory = 'Food';
   String _selectedAccount = 'UPI Lite';
 
@@ -24,6 +27,20 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     setState(() {
       _amountController.text = (current + delta).toString();
     });
+  }
+
+  Future<void> _handleSave() async {
+    final parsed = double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0;
+    if (parsed <= 0) return;
+
+    await widget.controller.addEntry(
+      entryType: _entryType,
+      amount: parsed,
+      category: _selectedCategory,
+      accountName: _selectedAccount,
+      note: _noteController.text,
+    );
+    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -97,9 +114,15 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 IntrinsicWidth(
                   child: TextField(
                     controller: _amountController,
+                    autofocus: true,
                     keyboardType: TextInputType.number,
                     style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                    decoration: const InputDecoration(border: InputBorder.none, isDense: true),
+                    decoration: const InputDecoration(
+                      hintText: '0',
+                      hintStyle: TextStyle(color: AppColors.textSecondary),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
                   ),
                 ),
               ],
@@ -108,7 +131,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
             _PickerCard(
               label: 'Category',
               value: _selectedCategory,
-              icon: Icons.restaurant_rounded,
+              icon: Icons.category_rounded,
               iconColor: AppColors.emerald,
               onTap: () {
                 final nextIdx = (_categories.indexOf(_selectedCategory) + 1) % _categories.length;
@@ -117,7 +140,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
             ),
             const SizedBox(height: 10),
             _PickerCard(
-              label: 'Paid from',
+              label: _entryType == 'Income' ? 'Deposit to' : 'Paid from',
               value: _selectedAccount,
               icon: Icons.account_balance_wallet_rounded,
               iconColor: AppColors.primary,
@@ -129,7 +152,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
             const SizedBox(height: 10),
             const _PickerCard(
               label: 'Date',
-              value: '10 December 2026',
+              value: '15 December 2026',
               icon: Icons.calendar_today_rounded,
               iconColor: AppColors.textSecondary,
               showChevron: false,
@@ -154,7 +177,12 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                         child: TextField(
                           controller: _noteController,
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                          decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.zero),
+                          decoration: const InputDecoration(
+                            hintText: 'Add a note (e.g., Zomato lunch)',
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
                         ),
                       ),
                     ],
@@ -185,7 +213,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: _handleSave,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryDark,
                   foregroundColor: Colors.white,

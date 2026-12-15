@@ -6,9 +6,12 @@ import '../screens/add_entry/add_entry_sheet.dart';
 import '../screens/invest/invest_screen.dart';
 import '../screens/insights/insights_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../state/finance_controller.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final FinanceController controller;
+
+  const MainShell({super.key, required this.controller});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -16,14 +19,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
-
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    ActivityScreen(),
-    InvestScreen(),
-    InsightsScreen(),
-    ProfileScreen(),
-  ];
 
   void _openAddEntryModal() {
     showModalBottomSheet(
@@ -33,16 +28,24 @@ class _MainShellState extends State<MainShell> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => const AddEntrySheet(),
+      builder: (_) => AddEntrySheet(controller: widget.controller),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final screens = [
+      HomeScreen(controller: widget.controller, onSeeAllActivity: () => setState(() => _currentIndex = 1)),
+      ActivityScreen(controller: widget.controller),
+      const InvestScreen(),
+      const InsightsScreen(),
+      ProfileScreen(controller: widget.controller),
+    ];
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: screens,
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
